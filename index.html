@@ -230,7 +230,7 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 const PLANETS = [
   {
     name: 'Sun', type: 'Star', isStar: true,
-    radius: 696340, distanceAU: 0, eccentricity: 0, orbitalPeriod: 0, rotationPeriod: 25.05,
+    radius: 696340, distanceAU: 0, eccentricity: 0, orbitalInclination: 0, orbitalPeriod: 0, rotationPeriod: 25.05,
     axialTilt: 7.25, mass: '1.989 x 10^30 kg', moons: 0,
     atmosphere: 'Hydrogen, Helium',
     color: 0xffdd44,
@@ -243,7 +243,7 @@ const PLANETS = [
   },
   {
     name: 'Mercury', type: 'Terrestrial Planet',
-    radius: 2439.7, distanceAU: 0.387, eccentricity: 0.2056, orbitalPeriod: 0.241, rotationPeriod: 58.65,
+    radius: 2439.7, distanceAU: 0.387, eccentricity: 0.2056, orbitalInclination: 7.0, orbitalPeriod: 0.241, rotationPeriod: 58.65,
     axialTilt: 0.03, mass: '3.301 x 10^23 kg', moons: 0,
     atmosphere: 'Virtually none',
     color: 0xaaaaaa,
@@ -256,7 +256,7 @@ const PLANETS = [
   },
   {
     name: 'Venus', type: 'Terrestrial Planet',
-    radius: 6051.8, distanceAU: 0.723, eccentricity: 0.0068, orbitalPeriod: 0.615, rotationPeriod: -243.02,
+    radius: 6051.8, distanceAU: 0.723, eccentricity: 0.0068, orbitalInclination: 3.39, orbitalPeriod: 0.615, rotationPeriod: -243.02,
     axialTilt: 177.4, mass: '4.867 x 10^24 kg', moons: 0,
     atmosphere: 'CO2, Nitrogen, Sulfuric Acid clouds',
     color: 0xe8cda0,
@@ -269,7 +269,7 @@ const PLANETS = [
   },
   {
     name: 'Earth', type: 'Terrestrial Planet',
-    radius: 6371, distanceAU: 1.0, eccentricity: 0.0167, orbitalPeriod: 1.0, rotationPeriod: 1.0,
+    radius: 6371, distanceAU: 1.0, eccentricity: 0.0167, orbitalInclination: 0, orbitalPeriod: 1.0, rotationPeriod: 1.0,
     axialTilt: 23.44, mass: '5.972 x 10^24 kg', moons: 1,
     atmosphere: 'Nitrogen, Oxygen',
     color: 0x4488ff,
@@ -282,7 +282,7 @@ const PLANETS = [
   },
   {
     name: 'Mars', type: 'Terrestrial Planet',
-    radius: 3389.5, distanceAU: 1.524, eccentricity: 0.0934, orbitalPeriod: 1.881, rotationPeriod: 1.03,
+    radius: 3389.5, distanceAU: 1.524, eccentricity: 0.0934, orbitalInclination: 1.85, orbitalPeriod: 1.881, rotationPeriod: 1.03,
     axialTilt: 25.19, mass: '6.417 x 10^23 kg', moons: 2,
     atmosphere: 'CO2, Nitrogen, Argon',
     color: 0xcc5533,
@@ -295,7 +295,7 @@ const PLANETS = [
   },
   {
     name: 'Jupiter', type: 'Gas Giant',
-    radius: 69911, distanceAU: 5.203, eccentricity: 0.0484, orbitalPeriod: 11.86, rotationPeriod: 0.414,
+    radius: 69911, distanceAU: 5.203, eccentricity: 0.0484, orbitalInclination: 1.31, orbitalPeriod: 11.86, rotationPeriod: 0.414,
     axialTilt: 3.13, mass: '1.898 x 10^27 kg', moons: 95,
     atmosphere: 'Hydrogen, Helium',
     color: 0xd4a574,
@@ -308,7 +308,7 @@ const PLANETS = [
   },
   {
     name: 'Saturn', type: 'Gas Giant', hasRings: true,
-    radius: 58232, distanceAU: 9.537, eccentricity: 0.0542, orbitalPeriod: 29.46, rotationPeriod: 0.444,
+    radius: 58232, distanceAU: 9.537, eccentricity: 0.0542, orbitalInclination: 2.49, orbitalPeriod: 29.46, rotationPeriod: 0.444,
     axialTilt: 26.73, mass: '5.683 x 10^26 kg', moons: 146,
     atmosphere: 'Hydrogen, Helium',
     color: 0xe8d5a3,
@@ -322,7 +322,7 @@ const PLANETS = [
   },
   {
     name: 'Uranus', type: 'Ice Giant',
-    radius: 25362, distanceAU: 19.19, eccentricity: 0.0472, orbitalPeriod: 84.01, rotationPeriod: -0.718,
+    radius: 25362, distanceAU: 19.19, eccentricity: 0.0472, orbitalInclination: 0.77, orbitalPeriod: 84.01, rotationPeriod: -0.718,
     axialTilt: 97.77, mass: '8.681 x 10^25 kg', moons: 28,
     atmosphere: 'Hydrogen, Helium, Methane',
     color: 0x88ccdd,
@@ -335,7 +335,7 @@ const PLANETS = [
   },
   {
     name: 'Neptune', type: 'Ice Giant',
-    radius: 24622, distanceAU: 30.07, eccentricity: 0.0086, orbitalPeriod: 164.8, rotationPeriod: 0.671,
+    radius: 24622, distanceAU: 30.07, eccentricity: 0.0086, orbitalInclination: 1.77, orbitalPeriod: 164.8, rotationPeriod: 0.671,
     axialTilt: 28.32, mass: '1.024 x 10^26 kg', moons: 16,
     atmosphere: 'Hydrogen, Helium, Methane',
     color: 0x3355ff,
@@ -542,8 +542,10 @@ function buildSolarSystem() {
     const displayRadius = getDisplayRadius(data);
     const distance = viewMode === 'compact' ? getCompactDistance(index) : getRealisticDistance(data);
 
-    // Planet group (for orbiting)
+    // Planet group (for orbiting) — tilted by orbital inclination
     const orbitGroup = new THREE.Group();
+    const inclRad = (data.orbitalInclination || 0) * Math.PI / 180;
+    orbitGroup.rotation.x = inclRad;
     scene.add(orbitGroup);
 
     // Sphere geometry
@@ -643,7 +645,7 @@ function buildSolarSystem() {
       tiltGroup.add(sprite); // attach to tiltGroup which holds the position
     }
 
-    // Orbit line (elliptical)
+    // Orbit line (elliptical) — added to orbitGroup so it tilts with inclination
     let orbitLine = null;
     if (!data.isStar) {
       const e = data.eccentricity || 0;
@@ -651,7 +653,7 @@ function buildSolarSystem() {
       const orbitGeo = new THREE.BufferGeometry().setFromPoints(orbitPoints);
       const orbitMat = new THREE.LineBasicMaterial({ color: 0x6688bb, transparent: true, opacity: 0.5 });
       orbitLine = new THREE.Line(orbitGeo, orbitMat);
-      scene.add(orbitLine);
+      orbitGroup.add(orbitLine);
     }
 
     // Glow sprite for planet visibility from far away
