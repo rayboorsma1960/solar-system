@@ -230,7 +230,7 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 const PLANETS = [
   {
     name: 'Sun', type: 'Star', isStar: true,
-    radius: 696340, distanceAU: 0, orbitalPeriod: 0, rotationPeriod: 25.05,
+    radius: 696340, distanceAU: 0, eccentricity: 0, orbitalPeriod: 0, rotationPeriod: 25.05,
     axialTilt: 7.25, mass: '1.989 x 10^30 kg', moons: 0,
     atmosphere: 'Hydrogen, Helium',
     color: 0xffdd44,
@@ -243,7 +243,7 @@ const PLANETS = [
   },
   {
     name: 'Mercury', type: 'Terrestrial Planet',
-    radius: 2439.7, distanceAU: 0.387, orbitalPeriod: 0.241, rotationPeriod: 58.65,
+    radius: 2439.7, distanceAU: 0.387, eccentricity: 0.2056, orbitalPeriod: 0.241, rotationPeriod: 58.65,
     axialTilt: 0.03, mass: '3.301 x 10^23 kg', moons: 0,
     atmosphere: 'Virtually none',
     color: 0xaaaaaa,
@@ -256,7 +256,7 @@ const PLANETS = [
   },
   {
     name: 'Venus', type: 'Terrestrial Planet',
-    radius: 6051.8, distanceAU: 0.723, orbitalPeriod: 0.615, rotationPeriod: -243.02,
+    radius: 6051.8, distanceAU: 0.723, eccentricity: 0.0068, orbitalPeriod: 0.615, rotationPeriod: -243.02,
     axialTilt: 177.4, mass: '4.867 x 10^24 kg', moons: 0,
     atmosphere: 'CO2, Nitrogen, Sulfuric Acid clouds',
     color: 0xe8cda0,
@@ -269,7 +269,7 @@ const PLANETS = [
   },
   {
     name: 'Earth', type: 'Terrestrial Planet',
-    radius: 6371, distanceAU: 1.0, orbitalPeriod: 1.0, rotationPeriod: 1.0,
+    radius: 6371, distanceAU: 1.0, eccentricity: 0.0167, orbitalPeriod: 1.0, rotationPeriod: 1.0,
     axialTilt: 23.44, mass: '5.972 x 10^24 kg', moons: 1,
     atmosphere: 'Nitrogen, Oxygen',
     color: 0x4488ff,
@@ -282,7 +282,7 @@ const PLANETS = [
   },
   {
     name: 'Mars', type: 'Terrestrial Planet',
-    radius: 3389.5, distanceAU: 1.524, orbitalPeriod: 1.881, rotationPeriod: 1.03,
+    radius: 3389.5, distanceAU: 1.524, eccentricity: 0.0934, orbitalPeriod: 1.881, rotationPeriod: 1.03,
     axialTilt: 25.19, mass: '6.417 x 10^23 kg', moons: 2,
     atmosphere: 'CO2, Nitrogen, Argon',
     color: 0xcc5533,
@@ -295,7 +295,7 @@ const PLANETS = [
   },
   {
     name: 'Jupiter', type: 'Gas Giant',
-    radius: 69911, distanceAU: 5.203, orbitalPeriod: 11.86, rotationPeriod: 0.414,
+    radius: 69911, distanceAU: 5.203, eccentricity: 0.0484, orbitalPeriod: 11.86, rotationPeriod: 0.414,
     axialTilt: 3.13, mass: '1.898 x 10^27 kg', moons: 95,
     atmosphere: 'Hydrogen, Helium',
     color: 0xd4a574,
@@ -308,7 +308,7 @@ const PLANETS = [
   },
   {
     name: 'Saturn', type: 'Gas Giant', hasRings: true,
-    radius: 58232, distanceAU: 9.537, orbitalPeriod: 29.46, rotationPeriod: 0.444,
+    radius: 58232, distanceAU: 9.537, eccentricity: 0.0542, orbitalPeriod: 29.46, rotationPeriod: 0.444,
     axialTilt: 26.73, mass: '5.683 x 10^26 kg', moons: 146,
     atmosphere: 'Hydrogen, Helium',
     color: 0xe8d5a3,
@@ -322,7 +322,7 @@ const PLANETS = [
   },
   {
     name: 'Uranus', type: 'Ice Giant',
-    radius: 25362, distanceAU: 19.19, orbitalPeriod: 84.01, rotationPeriod: -0.718,
+    radius: 25362, distanceAU: 19.19, eccentricity: 0.0472, orbitalPeriod: 84.01, rotationPeriod: -0.718,
     axialTilt: 97.77, mass: '8.681 x 10^25 kg', moons: 28,
     atmosphere: 'Hydrogen, Helium, Methane',
     color: 0x88ccdd,
@@ -335,7 +335,7 @@ const PLANETS = [
   },
   {
     name: 'Neptune', type: 'Ice Giant',
-    radius: 24622, distanceAU: 30.07, orbitalPeriod: 164.8, rotationPeriod: 0.671,
+    radius: 24622, distanceAU: 30.07, eccentricity: 0.0086, orbitalPeriod: 164.8, rotationPeriod: 0.671,
     axialTilt: 28.32, mass: '1.024 x 10^26 kg', moons: 16,
     atmosphere: 'Hydrogen, Helium, Methane',
     color: 0x3355ff,
@@ -434,6 +434,58 @@ function getCompactDistance(index) {
 function getRealisticDistance(planet) {
   if (planet.distanceAU === 0) return 0;
   return 30 + Math.log2(planet.distanceAU + 1) * 90;
+}
+
+// ══════════════════════════════════════════════
+// KEPLER ORBIT MATH
+// ══════════════════════════════════════════════
+// Solve Kepler's equation: M = E - e*sin(E)
+// Returns eccentric anomaly E for given mean anomaly M and eccentricity e
+function solveKepler(M, e) {
+  let E = M; // initial guess
+  for (let i = 0; i < 8; i++) {
+    E = E - (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+  }
+  return E;
+}
+
+// Convert eccentric anomaly to true anomaly
+function eccentricToTrue(E, e) {
+  return 2 * Math.atan2(
+    Math.sqrt(1 + e) * Math.sin(E / 2),
+    Math.sqrt(1 - e) * Math.cos(E / 2)
+  );
+}
+
+// Get x,z position on an elliptical orbit
+// a = semi-major axis, e = eccentricity, meanAnomaly = current M
+// Returns {x, z} with Sun at origin (focus of ellipse)
+function getEllipsePosition(a, e, meanAnomaly) {
+  if (e < 0.0001) {
+    // Nearly circular — skip solver, just use mean anomaly directly
+    return { x: Math.cos(meanAnomaly) * a, z: Math.sin(meanAnomaly) * a };
+  }
+  const E = solveKepler(meanAnomaly, e);
+  const trueAnomaly = eccentricToTrue(E, e);
+  const r = a * (1 - e * e) / (1 + e * Math.cos(trueAnomaly));
+  return { x: Math.cos(trueAnomaly) * r, z: Math.sin(trueAnomaly) * r };
+}
+
+// Generate points for an elliptical orbit line
+// Returns array of THREE.Vector3
+function getEllipsePoints(a, e, segments) {
+  const points = [];
+  const b = a * Math.sqrt(1 - e * e);       // semi-minor axis
+  const cx = -a * e;                          // center offset (Sun at focus)
+  for (let j = 0; j <= segments; j++) {
+    const E = (j / segments) * Math.PI * 2;  // parametric angle (eccentric anomaly)
+    points.push(new THREE.Vector3(
+      a * Math.cos(E) + cx,                  // x = a*cos(E) shifted so Sun is at focus
+      0,
+      b * Math.sin(E)                        // z = b*sin(E)
+    ));
+  }
+  return points;
 }
 
 // ══════════════════════════════════════════════
@@ -591,19 +643,11 @@ function buildSolarSystem() {
       tiltGroup.add(sprite); // attach to tiltGroup which holds the position
     }
 
-    // Orbit line
+    // Orbit line (elliptical)
     let orbitLine = null;
     if (!data.isStar) {
-      const orbitPoints = [];
-      const orbitSegs = 128;
-      for (let j = 0; j <= orbitSegs; j++) {
-        const angle = (j / orbitSegs) * Math.PI * 2;
-        orbitPoints.push(new THREE.Vector3(
-          Math.cos(angle) * distance,
-          0,
-          Math.sin(angle) * distance
-        ));
-      }
+      const e = data.eccentricity || 0;
+      const orbitPoints = getEllipsePoints(distance, e, 128);
       const orbitGeo = new THREE.BufferGeometry().setFromPoints(orbitPoints);
       const orbitMat = new THREE.LineBasicMaterial({ color: 0x6688bb, transparent: true, opacity: 0.5 });
       orbitLine = new THREE.Line(orbitGeo, orbitMat);
@@ -630,12 +674,20 @@ function buildSolarSystem() {
     label.position.set(0, displayRadius + 3, 0);
     mesh.add(label);
 
-    // Store random starting orbit angle
+    // Store random starting mean anomaly and set initial elliptical position
     const startAngle = Math.random() * Math.PI * 2;
+    const ecc = data.eccentricity || 0;
+
+    // Place planet at its initial elliptical position (not circular rotation)
+    if (!data.isStar) {
+      const pos = getEllipsePosition(distance, ecc, startAngle);
+      orbitGroup.rotation.y = 0; // no group rotation — we position directly
+      tiltGroup.position.set(pos.x, 0, pos.z);
+    }
 
     planetObjects.push({
       mesh, tiltGroup, group: orbitGroup, orbitLine, label, data, ringMesh,
-      orbitAngle: startAngle, distance, displayRadius
+      meanAnomaly: startAngle, distance, displayRadius
     });
   });
 
@@ -785,9 +837,11 @@ function exportAllSTL() {
     const orbitR = orbitRadii[i];
     const angle = planetAngles[i];
 
-    // Position on orbit circle at the scattered angle
-    const px = Math.cos(angle) * orbitR;
-    const pz = Math.sin(angle) * orbitR;
+    // Position on elliptical orbit at the scattered angle
+    const ecc = data.eccentricity || 0;
+    const orbitPos = getEllipsePosition(orbitR, ecc, angle);
+    const px = orbitPos.x;
+    const pz = orbitPos.z;
 
     // Center of sphere: sits on plate top, embedded slightly
     const py = plateTop - embedDepth + r;
@@ -816,18 +870,30 @@ function exportAllSTL() {
     }
   });
 
-  // ── Orbit paths as watertight torus tubes ──
-  // Torus is inherently watertight. Embed into plate for solid bond.
+  // ── Orbit paths as watertight elliptical tubes ──
+  // Use TubeGeometry along an elliptical curve for each orbit
   const orbitTubeR = 0.4; // 0.4mm tube cross-section radius — thin but printable
   for (let i = 1; i < PLANETS.length; i++) {
     const orbitR = orbitRadii[i];
-    const torusGeo = new THREE.TorusGeometry(orbitR, orbitTubeR, 8, 96);
-    // Torus is created in XY plane, rotate to XZ plane (flat on plate)
-    torusGeo.rotateX(Math.PI / 2);
-    // Place center at plate top so bottom half embeds into plate
-    torusGeo.translate(0, plateTop, 0);
-    stl += geometryToSTL(torusGeo, `${PLANETS[i].name}_Orbit`);
-    torusGeo.dispose();
+    const ecc = PLANETS[i].eccentricity || 0;
+    const bAxis = orbitR * Math.sqrt(1 - ecc * ecc); // semi-minor axis
+    const cx = -orbitR * ecc;                          // center offset (Sun at focus)
+
+    // Custom closed curve for the ellipse in XZ plane at plateTop height
+    class EllipseCurve3D extends THREE.Curve {
+      getPoint(t) {
+        const angle = t * Math.PI * 2;
+        return new THREE.Vector3(
+          orbitR * Math.cos(angle) + cx,
+          plateTop,
+          bAxis * Math.sin(angle)
+        );
+      }
+    }
+    const curve = new EllipseCurve3D();
+    const tubeGeo = new THREE.TubeGeometry(curve, 96, orbitTubeR, 8, true); // closed=true → watertight
+    stl += geometryToSTL(tubeGeo, `${PLANETS[i].name}_Orbit`);
+    tubeGeo.dispose();
   }
 
   downloadSTL(stl, 'Solar_System.stl');
@@ -987,20 +1053,17 @@ function updatePositions() {
   planetObjects.forEach((obj, index) => {
     const newDist = viewMode === 'compact' ? getCompactDistance(index) : getRealisticDistance(obj.data);
     obj.distance = newDist;
+    const ecc = obj.data.eccentricity || 0;
 
-    // Update tiltGroup position (holds the mesh and ring)
-    obj.tiltGroup.position.x = newDist;
+    // Update planet position on new ellipse using current mean anomaly
+    if (!obj.data.isStar) {
+      const pos = getEllipsePosition(newDist, ecc, obj.meanAnomaly);
+      obj.tiltGroup.position.set(pos.x, 0, pos.z);
+    }
 
-    // Update orbit line
+    // Update orbit line (elliptical)
     if (obj.orbitLine) {
-      const points = [];
-      const segs = 128;
-      for (let j = 0; j <= segs; j++) {
-        const angle = (j / segs) * Math.PI * 2;
-        points.push(new THREE.Vector3(
-          Math.cos(angle) * newDist, 0, Math.sin(angle) * newDist
-        ));
-      }
+      const points = getEllipsePoints(newDist, ecc, 128);
       obj.orbitLine.geometry.dispose();
       obj.orbitLine.geometry = new THREE.BufferGeometry().setFromPoints(points);
     }
@@ -1027,11 +1090,14 @@ function animate() {
         return;
       }
 
-      // Orbital motion
+      // Orbital motion — Kepler elliptical orbit
       const orbitalSpeed = obj.data.orbitalPeriod > 0 ? (1 / obj.data.orbitalPeriod) * 0.5 : 0;
-      obj.orbitAngle += delta * orbitalSpeed * speedVal;
+      obj.meanAnomaly += delta * orbitalSpeed * speedVal;
 
-      obj.group.rotation.y = obj.orbitAngle;
+      // Calculate position on ellipse (Kepler's equation)
+      const ecc = obj.data.eccentricity || 0;
+      const pos = getEllipsePosition(obj.distance, ecc, obj.meanAnomaly);
+      obj.tiltGroup.position.set(pos.x, 0, pos.z);
 
       // Self-rotation
       const rotSpeed = obj.data.rotationPeriod !== 0 ? (1 / Math.abs(obj.data.rotationPeriod)) * 2 : 0;
